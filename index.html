@@ -1,82 +1,278 @@
-<div id="baccarat-formula-widget" style="font-family:system-ui,-apple-system,sans-serif;max-width:440px;padding:14px;border:1px solid #d0d7de;border-radius:12px;background:#fff;color:#1f2328">
-  <h3 style="margin:0 0 10px;font-size:16px">Công thức dự đoán ván sau (Chẵn/Lẻ)</h3>
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Dự đoán ván sau</title>
 
-  <label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-bottom:10px;cursor:pointer">
-    <input type="checkbox" id="excludeFaceCards" checked>
-    <span>Bỏ qua lá tây (J, Q, K) khi tính số lá đã mở</span>
-  </label>
+  <!-- Cấu hình chạy như ứng dụng (PWA) trên iPhone -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Dự đoán Chẵn/Lẻ" />
+  <meta name="theme-color" content="#0066cc" />
 
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px">
-    <label>Số ván bài
-      <input type="number" id="roundNum" value="10" min="1" style="width:100%;padding:6px;margin-top:4px;box-sizing:border-box">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      padding-top: max(16px, env(safe-area-inset-top));
+      padding-bottom: max(24px, env(safe-area-inset-bottom));
+      background-color: #f2f2f7;
+      color: #1c1c1e;
+    }
+
+    .card {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 19px;
+      font-weight: 700;
+      margin: 0 0 14px 0;
+      line-height: 1.3;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: #007aff;
+      margin: 0;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field.full {
+      grid-column: span 2;
+    }
+
+    label {
+      font-size: 14px;
+      font-weight: 500;
+      color: #3a3a3c;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 17px;
+      border: 1px solid #d1d1d6;
+      border-radius: 10px;
+      background-color: #f9f9fb;
+      color: #1c1c1e;
+      outline: none;
+      -webkit-appearance: none;
+    }
+
+    input[type="number"]:focus {
+      border-color: #007aff;
+      background-color: #ffffff;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    button {
+      flex: 1;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: 600;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.1s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+      opacity: 0.85;
+    }
+
+    .btn-primary {
+      background-color: #0066cc;
+      color: #ffffff;
+      flex: 2;
+    }
+
+    .btn-clear {
+      background-color: #e5e5ea;
+      color: #1c1c1e;
+      flex: 1;
+    }
+
+    .result-box {
+      margin-top: 18px;
+      padding: 16px;
+      background-color: #f9f9fb;
+      border: 1px solid #e5e5ea;
+      border-radius: 12px;
+    }
+
+    .result-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .badge-player {
+      color: #0066cc;
+    }
+
+    .badge-banker {
+      color: #d70015;
+    }
+
+    .detail-line {
+      font-size: 15px;
+      line-height: 1.6;
+      color: #2c2c2e;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .detail-total {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed #d1d1d6;
+      font-size: 16px;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h1>Công thức dự đoán ván sau (Chẵn/Lẻ)</h1>
+
+    <label class="checkbox-row">
+      <input type="checkbox" id="skipFace" checked onchange="calculate()" />
+      <span>Bỏ qua lá tây (J, Q, K) khi tính số lá đã mở</span>
     </label>
-    <label>Tổng lá đã mở
-      <input type="number" id="openedCards" value="4" min="0" style="width:100%;padding:6px;margin-top:4px;box-sizing:border-box">
-    </label>
-    <label>Số lá tây (J, Q, K)
-      <input type="number" id="faceCards" value="1" min="0" style="width:100%;padding:6px;margin-top:4px;box-sizing:border-box">
-    </label>
-    <label>Điểm Con (0–9)
-      <input type="number" id="playerScore" value="3" min="0" max="9" style="width:100%;padding:6px;margin-top:4px;box-sizing:border-box">
-    </label>
-    <label style="grid-column:span 2">Điểm Cái (0–9)
-      <input type="number" id="bankerScore" value="6" min="0" max="9" style="width:100%;padding:6px;margin-top:4px;box-sizing:border-box">
-    </label>
+
+    <div class="grid">
+      <div class="field">
+        <label for="roundNum">Số ván bài</label>
+        <input type="number" id="roundNum" inputmode="numeric" placeholder="0" oninput="calculate()" />
+      </div>
+
+      <div class="field">
+        <label for="totalCards">Tổng lá đã mở</label>
+        <input type="number" id="totalCards" inputmode="numeric" placeholder="0" oninput="calculate()" />
+      </div>
+
+      <div class="field">
+        <label for="faceCards">Số lá tây (J, Q, K)</label>
+        <input type="number" id="faceCards" inputmode="numeric" placeholder="0" oninput="calculate()" />
+      </div>
+
+      <div class="field">
+        <label for="playerPoint">Điểm Con (0–9)</label>
+        <input type="number" id="playerPoint" inputmode="numeric" min="0" max="9" placeholder="0" oninput="calculate()" />
+      </div>
+
+      <div class="field full">
+        <label for="bankerPoint">Điểm Cái (0–9)</label>
+        <input type="number" id="bankerPoint" inputmode="numeric" min="0" max="9" placeholder="0" oninput="calculate()" />
+      </div>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn-primary" onclick="calculate()">Tính ván sau</button>
+      <button class="btn-clear" onclick="resetForm()">Xóa nhanh</button>
+    </div>
+
+    <div class="result-box" id="resultBox">
+      <div class="result-title" id="suggestion">Gợi ý ván sau: <span class="badge-player">Con (Player)</span> (Chẵn)</div>
+      <div class="detail-line" id="calcA">A = 0 - 0 = <b>0</b></div>
+      <div class="detail-line" id="calcB">B = 0 + 0 = <b>0</b></div>
+      <div class="detail-line" id="calcC">C (Số học Cái) = <b>0</b></div>
+      <div class="detail-line detail-total" id="calcTotal">Tổng = 0 + 0 + 0 = <b>0</b></div>
+    </div>
   </div>
 
-  <button type="button" id="calcFormulaBtn" style="margin-top:12px;width:100%;padding:10px;border:0;border-radius:8px;background:#0969da;color:#fff;font-weight:600;cursor:pointer">
-    Tính ván sau
-  </button>
+  <script>
+    function getVal(id) {
+      const val = document.getElementById(id).value;
+      const num = parseInt(val, 10);
+      return isNaN(num) ? 0 : num;
+    }
 
-  <div id="formulaOutput" style="margin-top:12px;padding:10px;border-radius:8px;background:#f6f8fa;font-size:13px;line-height:1.5"></div>
-</div>
+    function calculate() {
+      const skipFace = document.getElementById("skipFace").checked;
+      const roundNum = getVal("roundNum");
+      const totalCards = getVal("totalCards");
+      const faceCards = getVal("faceCards");
+      const playerPoint = getVal("playerPoint");
+      const bankerPoint = getVal("bankerPoint");
 
-<script>
-(function () {
-  function getArithmeticScore(bankerScore) {
-    if (bankerScore >= 1 && bankerScore <= 4) return 1;
-    if (bankerScore >= 5 && bankerScore <= 7) return 2;
-    if (bankerScore >= 8 && bankerScore <= 9) return 3;
-    return 0; // Quy ước cho 0 điểm (bảng gốc không ghi)
-  }
+      // A = Tổng lá đã mở (trừ lá tây nếu tích chọn) - Số ván bài (hoặc điều chỉnh theo công thức riêng của bạn)
+      const validCards = skipFace ? (totalCards - faceCards) : totalCards;
+      const A = validCards - roundNum;
 
-  function calcNextBaccarat({ roundNum, openedCards, faceCards, playerScore, bankerScore, excludeFaceCards }) {
-    const safeOpened = Math.max(0, Number(openedCards) || 0);
-    const safeFace = Math.min(safeOpened, Math.max(0, Number(faceCards) || 0));
-    const effectiveOpened = excludeFaceCards ? (safeOpened - safeFace) : safeOpened;
+      // B = Điểm Con + Điểm Cái
+      const B = playerPoint + bankerPoint;
 
-    const A = (Number(roundNum) || 0) - effectiveOpened;
-    const B = (Number(playerScore) || 0) + (Number(bankerScore) || 0);
-    const C = getArithmeticScore(Number(bankerScore) || 0);
-    const total = A + B + C;
+      // C = Số học Cái (lấy trực tiếp điểm Cái)
+      const C = bankerPoint;
 
-    const isEven = Math.abs(total) % 2 === 0;
-    const pick = isEven ? "Con (Player)" : "Cái (Banker)";
+      // Tổng
+      const total = A + B + C;
+      const isEven = (Math.abs(total) % 2 === 0);
 
-    return { A, B, C, total, isEven, pick, effectiveOpened };
-  }
+      const suggestionEl = document.getElementById("suggestion");
+      if (isEven) {
+        suggestionEl.innerHTML = 'Gợi ý ván sau: <span class="badge-player">Con (Player)</span> (Chẵn)';
+      } else {
+        suggestionEl.innerHTML = 'Gợi ý ván sau: <span class="badge-banker">Cái (Banker)</span> (Lẻ)';
+      }
 
-  function renderFormula() {
-    const data = {
-      roundNum: document.getElementById("roundNum").value,
-      openedCards: document.getElementById("openedCards").value,
-      faceCards: document.getElementById("faceCards").value,
-      playerScore: document.getElementById("playerScore").value,
-      bankerScore: document.getElementById("bankerScore").value,
-      excludeFaceCards: document.getElementById("excludeFaceCards").checked
-    };
+      document.getElementById("calcA").innerHTML = `A = ${validCards} - ${roundNum} = <b>${A}</b>`;
+      document.getElementById("calcB").innerHTML = `B = ${playerPoint} + ${bankerPoint} = <b>${B}</b>`;
+      document.getElementById("calcC").innerHTML = `C (Số học Cái) = <b>${C}</b>`;
+      document.getElementById("calcTotal").innerHTML = `Tổng = ${A} + ${B} + ${C} = <b>${total}</b>`;
+    }
 
-    const res = calcNextBaccarat(data);
-    document.getElementById("formulaOutput").innerHTML = `
-      <div><strong>Gợi ý ván sau: ${res.pick}</strong> (${res.isEven ? "Chẵn" : "Lẻ"})</div>
-      <div>A = ${data.roundNum} − ${res.effectiveOpened} = <strong>${res.A}</strong></div>
-      <div>B = ${data.playerScore} + ${data.bankerScore} = <strong>${res.B}</strong></div>
-      <div>C (Số học Cái) = <strong>${res.C}</strong></div>
-      <div>Tổng = ${res.A} + ${res.B} + ${res.C} = <strong>${res.total}</strong></div>
-    `;
-  }
-
-  document.getElementById("calcFormulaBtn").addEventListener("click", renderFormula);
-  renderFormula();
-})();
-</script>
+    function resetForm() {
+      document.getElementById("roundNum").value = "";
+      document.getElementById("totalCards").value = "";
+      document.getElementById("faceCards").value = "";
+      document.getElementById("playerPoint").value = "";
+      document.getElementById("bankerPoint").value = "";
+      calculate();
+    }
+  </script>
+</body>
+</html>
