@@ -1,0 +1,82 @@
+<div id="baccarat-formula-widget" style="font-family:system-ui,-apple-system,sans-serif;max-width:440px;padding:14px;border:1px solid #d0d7de;border-radius:12px;background:#fff;color:#1f2328">
+  <h3 style="margin:0 0 10px;font-size:16px">Công thức dự đoán ván sau (Chẵn/Lẻ)</h3>
+
+  <label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-bottom:10px;cursor:pointer">
+    <input type="checkbox" id="excludeFaceCards" checked>
+    <span>Bỏ qua lá tây (J, Q, K) khi tính số lá đã mở</span>
+  </label>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px">
+    <label>Số ván bài
+      <input type="number" id="roundNum" value="10" min="1" style="width:100%;padding:6px;margin-top:4px;box-sizing:border-box">
+    </label>
+    <label>Tổng lá đã mở
+      <input type="number" id="openedCards" value="4" min="0" style="width:100%;padding:6px;margin-top:4px;box-sizing:border-box">
+    </label>
+    <label>Số lá tây (J, Q, K)
+      <input type="number" id="faceCards" value="1" min="0" style="width:100%;padding:6px;margin-top:4px;box-sizing:border-box">
+    </label>
+    <label>Điểm Con (0–9)
+      <input type="number" id="playerScore" value="3" min="0" max="9" style="width:100%;padding:6px;margin-top:4px;box-sizing:border-box">
+    </label>
+    <label style="grid-column:span 2">Điểm Cái (0–9)
+      <input type="number" id="bankerScore" value="6" min="0" max="9" style="width:100%;padding:6px;margin-top:4px;box-sizing:border-box">
+    </label>
+  </div>
+
+  <button type="button" id="calcFormulaBtn" style="margin-top:12px;width:100%;padding:10px;border:0;border-radius:8px;background:#0969da;color:#fff;font-weight:600;cursor:pointer">
+    Tính ván sau
+  </button>
+
+  <div id="formulaOutput" style="margin-top:12px;padding:10px;border-radius:8px;background:#f6f8fa;font-size:13px;line-height:1.5"></div>
+</div>
+
+<script>
+(function () {
+  function getArithmeticScore(bankerScore) {
+    if (bankerScore >= 1 && bankerScore <= 4) return 1;
+    if (bankerScore >= 5 && bankerScore <= 7) return 2;
+    if (bankerScore >= 8 && bankerScore <= 9) return 3;
+    return 0; // Quy ước cho 0 điểm (bảng gốc không ghi)
+  }
+
+  function calcNextBaccarat({ roundNum, openedCards, faceCards, playerScore, bankerScore, excludeFaceCards }) {
+    const safeOpened = Math.max(0, Number(openedCards) || 0);
+    const safeFace = Math.min(safeOpened, Math.max(0, Number(faceCards) || 0));
+    const effectiveOpened = excludeFaceCards ? (safeOpened - safeFace) : safeOpened;
+
+    const A = (Number(roundNum) || 0) - effectiveOpened;
+    const B = (Number(playerScore) || 0) + (Number(bankerScore) || 0);
+    const C = getArithmeticScore(Number(bankerScore) || 0);
+    const total = A + B + C;
+
+    const isEven = Math.abs(total) % 2 === 0;
+    const pick = isEven ? "Con (Player)" : "Cái (Banker)";
+
+    return { A, B, C, total, isEven, pick, effectiveOpened };
+  }
+
+  function renderFormula() {
+    const data = {
+      roundNum: document.getElementById("roundNum").value,
+      openedCards: document.getElementById("openedCards").value,
+      faceCards: document.getElementById("faceCards").value,
+      playerScore: document.getElementById("playerScore").value,
+      bankerScore: document.getElementById("bankerScore").value,
+      excludeFaceCards: document.getElementById("excludeFaceCards").checked
+    };
+
+    const res = calcNextBaccarat(data);
+    document.getElementById("formulaOutput").innerHTML = `
+      <div><strong>Gợi ý ván sau: ${res.pick}</strong> (${res.isEven ? "Chẵn" : "Lẻ"})</div>
+      <div>A = ${data.roundNum} − ${res.effectiveOpened} = <strong>${res.A}</strong></div>
+      <div>B = ${data.playerScore} + ${data.bankerScore} = <strong>${res.B}</strong></div>
+      <div>C (Số học Cái) = <strong>${res.C}</strong></div>
+      <div>Tổng = ${res.A} + ${res.B} + ${res.C} = <strong>${res.total}</strong></div>
+    `;
+  }
+
+  document.getElementById("calcFormulaBtn").addEventListener("click", renderFormula);
+  renderFormula();
+})();
+</script>
